@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Weekly Business Report Automation</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #020617;
+        --bg-elevated: #020617;
+        --surface: rgba(15, 23, 42, 0.96);
+        --surface-soft: rgba(15, 23, 42, 0.9);
+        --accent: #6366f1;
+        --accent-soft: rgba(99, 102, 241, 0.16);
+        --accent-strong: rgba(129, 140, 248, 0.3);
+        --border-subtle: rgba(148, 163, 184, 0.28);
+        --border-strong: rgba(148, 163, 184, 0.6);
+        --text: #e5e7eb;
+        --text-muted: #9ca3af;
+        --danger: #f97373;
+        --shadow-soft: 0 18px 40px rgba(15, 23, 42, 0.8);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+          sans-serif;
+        background: radial-gradient(circle at top, #020617 0, #000 60%);
+        color: var(--text);
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        padding: 32px;
+      }
+
+      .app {
+        width: 100%;
+        max-width: 1200px;
+        background: linear-gradient(
+            145deg,
+            rgba(148, 163, 184, 0.14),
+            rgba(15, 23, 42, 0.2)
+          ),
+          rgba(15, 23, 42, 0.98);
+        border-radius: 24px;
+        padding: 22px 22px 20px;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        box-shadow:
+          var(--shadow-soft),
+          0 0 0 1px rgba(15, 23, 42, 0.9) inset;
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr);
+        gap: 24px;
+      }
+
+      @media (max-width: 900px) {
+        body {
+          padding: 16px;
+        }
+
+        .app {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        gap: 16px;
+      }
+
+      .title-block {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .title-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .logo-dot {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        background: radial-gradient(circle at 30% 30%, #f9fafb, #6366f1);
+        box-shadow:
+          0 0 0 4px rgba(79, 70, 229, 0.22),
+          0 14px 26px rgba(15, 23, 42, 0.85);
+      }
+
+      h1 {
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      h1 span.secondary {
+        font-weight: 400;
+        font-size: 16px;
+        color: var(--text-muted);
+      }
+
+      .subtitle {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .pill {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.55);
+        color: var(--text-muted);
+        background: radial-gradient(
+          circle at top left,
+          rgba(248, 250, 252, 0.12),
+          transparent
+        );
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        white-space: nowrap;
+      }
+
+      .pill-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: #22c55e;
+        box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25);
+      }
+
+      .left-column,
+      .right-column {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .card {
+        background: radial-gradient(
+            circle at top left,
+            rgba(148, 163, 184, 0.16),
+            transparent 55%
+          ),
+          linear-gradient(145deg, var(--surface), var(--surface-soft));
+        border-radius: 18px;
+        border: 1px solid var(--border-subtle);
+        padding: 16px 16px 14px;
+        box-shadow: var(--shadow-soft);
+        backdrop-filter: blur(22px);
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        gap: 10px;
+      }
+
+      .card-title {
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      .card-subtitle {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .upload-zone {
+        border-radius: 16px;
+        border: 1px dashed rgba(148, 163, 184, 0.7);
+        padding: 16px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(
+            circle at top,
+            var(--accent-soft),
+            rgba(15, 23, 42, 0.95)
+          );
+        transition:
+          border-color 0.12s ease-out,
+          background 0.12s ease-out,
+          transform 0.08s ease-out,
+          box-shadow 0.12s ease-out;
+        cursor: pointer;
+      }
+
+      .upload-zone.drag-over {
+        border-color: var(--accent);
+        background: radial-gradient(
+            circle at top,
+            var(--accent-strong),
+            rgba(15, 23, 42, 0.98)
+          );
+        transform: translateY(-1px);
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.9);
+      }
+
+      .upload-main {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .upload-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(
+          circle at top,
+          rgba(248, 250, 252, 0.14),
+          transparent
+        );
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        box-shadow:
+          0 10px 20px rgba(15, 23, 42, 0.9),
+          0 0 0 1px rgba(15, 23, 42, 0.85) inset;
+        font-size: 16px;
+      }
+
+      .upload-title {
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .upload-hint {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .upload-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+      }
+
+      .btn {
+        border-radius: 999px;
+        padding: 7px 12px;
+        font-size: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.9);
+        background: linear-gradient(
+            135deg,
+            rgba(248, 250, 252, 0.12),
+            rgba(51, 65, 85, 0.1)
+          ),
+          rgba(15, 23, 42, 0.9);
+        color: var(--text);
+        cursor: pointer;
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+        justify-content: center;
+        transition:
+          background 0.1s ease-out,
+          transform 0.08s ease-out,
+          box-shadow 0.08s ease-out,
+          border-color 0.08s ease-out;
+        white-space: nowrap;
+      }
+
+      .btn:hover:not(:disabled) {
+        background: linear-gradient(
+            135deg,
+            rgba(248, 250, 252, 0.2),
+            rgba(79, 70, 229, 0.18)
+          ),
+          rgba(15, 23, 42, 0.95);
+        border-color: var(--accent);
+        box-shadow:
+          0 13px 30px rgba(15, 23, 42, 0.95),
+          0 0 0 1px rgba(15, 23, 42, 0.9) inset;
+        transform: translateY(-0.5px);
+      }
+
+      .btn:active:not(:disabled) {
+        transform: translateY(0);
+        box-shadow:
+          0 8px 18px rgba(15, 23, 42, 0.9),
+          0 0 0 1px rgba(15, 23, 42, 0.9) inset;
+      }
+
+      .btn-primary {
+        background: radial-gradient(
+            circle at top left,
+            rgba(248, 250, 252, 0.16),
+            transparent 60%
+          ),
+          linear-gradient(135deg, #4f46e5, #7c3aed);
+        border-color: rgba(191, 219, 254, 0.8);
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: radial-gradient(
+            circle at top left,
+            rgba(248, 250, 252, 0.2),
+            transparent 60%
+          ),
+          linear-gradient(135deg, #6366f1, #8b5cf6);
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: default;
+        box-shadow: none;
+      }
+
+      .btn-icon {
+        font-size: 13px;
+        opacity: 0.9;
+      }
+
+      .meta-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 10px;
+        font-size: 11px;
+        color: var(--text-muted);
+        gap: 10px;
+      }
+
+      .meta-row span strong {
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 999px;
+        padding: 4px 8px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        font-size: 10px;
+      }
+
+      .badge-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+
+      .error {
+        color: var(--danger);
+        font-size: 11px;
+        margin-top: 6px;
+      }
+
+      .table-wrapper {
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        overflow: hidden;
+        background: radial-gradient(
+            circle at top left,
+            rgba(148, 163, 184, 0.15),
+            transparent 55%
+          ),
+          #020617;
+        box-shadow:
+          0 12px 30px rgba(15, 23, 42, 0.9),
+          0 0 0 1px rgba(15, 23, 42, 0.95) inset;
+        max-height: 340px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .table-header {
+        padding: 8px 10px;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.4);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .table-scroll {
+        overflow: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+
+      thead {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+
+      th,
+      td {
+        padding: 6px 8px;
+        border-bottom: 1px solid rgba(15, 23, 42, 0.9);
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      th {
+        background: rgba(15, 23, 42, 0.98);
+        font-weight: 500;
+        color: #e5e7eb;
+        border-bottom-color: rgba(148, 163, 184, 0.4);
+      }
+
+      tbody tr:nth-child(odd) td {
+        background: rgba(15, 23, 42, 0.98);
+      }
+
+      tbody tr:nth-child(even) td {
+        background: rgba(15, 23, 42, 0.94);
+      }
+
+      tbody tr:hover td {
+        background: rgba(30, 64, 175, 0.35);
+      }
+
+      .cell-null {
+        color: var(--text-muted);
+        font-style: italic;
+      }
+
+      .tag-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        font-size: 10px;
+        margin-top: 2px;
+      }
+
+      .tag {
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        color: var(--text-muted);
+      }
+
+      .tag-strong {
+        border-color: rgba(96, 165, 250, 0.9);
+        color: #e0f2fe;
+      }
+
+      .report-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 4px;
+      }
+
+      .report-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 10px;
+        color: var(--text-muted);
+        align-items: center;
+      }
+
+      .badge-soft {
+        border-radius: 999px;
+        padding: 3px 7px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.6);
+      }
+
+      .sections-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 10px;
+        margin-top: 8px;
+      }
+
+      @media (max-width: 900px) {
+        .sections-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .section-card {
+        border-radius: 14px;
+        padding: 10px 10px 8px;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        background: radial-gradient(
+            circle at top left,
+            rgba(148, 163, 184, 0.15),
+            transparent 55%
+          ),
+          rgba(15, 23, 42, 0.96);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .section-title {
+        font-size: 12px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .section-title span.icon {
+        font-size: 13px;
+        opacity: 0.9;
+      }
+
+      .section-body {
+        font-size: 11px;
+        color: var(--text-muted);
+        line-height: 1.5;
+        white-space: pre-wrap;
+      }
+
+      .section-body strong {
+        color: #e5e7eb;
+        font-weight: 500;
+      }
+
+      .kpi-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      @media (max-width: 900px) {
+        .kpi-row {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      .kpi-card {
+        border-radius: 12px;
+        padding: 8px 9px;
+        background: radial-gradient(
+            circle at top left,
+            rgba(59, 130, 246, 0.22),
+            transparent 55%
+          ),
+          rgba(15, 23, 42, 0.96);
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .kpi-label {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--text-muted);
+      }
+
+      .kpi-value {
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .kpi-sub {
+        font-size: 10px;
+        color: var(--text-muted);
+      }
+
+      .kpi-positive {
+        color: #4ade80;
+      }
+
+      .kpi-negative {
+        color: #f97373;
+      }
+
+      .chart-card {
+        border-radius: 14px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        background: radial-gradient(
+            circle at top left,
+            rgba(56, 189, 248, 0.18),
+            transparent 55%
+          ),
+          rgba(15, 23, 42, 0.96);
+      }
+
+      .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .chart-title {
+        font-size: 11px;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+      }
+
+      .chart-canvas {
+        width: 100%;
+        height: 140px;
+        border-radius: 10px;
+        background: radial-gradient(
+            circle at top,
+            rgba(15, 23, 42, 0.8),
+            rgba(15, 23, 42, 0.95)
+          );
+        border: 1px solid rgba(30, 64, 175, 0.6);
+      }
+
+      .paste-card {
+        margin-top: 10px;
+      }
+
+      .paste-textarea {
+        width: 100%;
+        min-height: 80px;
+        max-height: 140px;
+        resize: vertical;
+        border-radius: 10px;
+        padding: 8px 10px;
+        border: 1px solid rgba(148, 163, 184, 0.7);
+        background: rgba(15, 23, 42, 0.95);
+        color: var(--text);
+        font-size: 12px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+      }
+
+      .paste-textarea::placeholder {
+        color: var(--text-muted);
+      }
+
+      .bullets {
+        padding-left: 16px;
+        margin: 0;
+      }
+
+      .bullets li {
+        margin-bottom: 3px;
+      }
+
+      .footnote {
+        margin-top: 6px;
+        font-size: 10px;
+        color: var(--text-muted);
+      }
+
+      .spinner {
+        width: 14px;
+        height: 14px;
+        border-radius: 999px;
+        border: 2px solid rgba(191, 219, 254, 0.3);
+        border-top-color: #e5e7eb;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+        font-size: 10px;
+        padding: 2px 4px;
+        border-radius: 4px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.6);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="left-column">
+        <div class="header">
+          <div class="title-block">
+            <div class="title-row">
+              <div class="logo-dot"></div>
+              <h1>
+                AI Weekly
+                <span class="secondary">Business Analytics</span>
+              </h1>
+            </div>
+            <p class="subtitle">
+              Bring in weekly revenue data and ship an exec-ready update in
+              minutes.
+            </p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px">
+            <div class="pill">
+              <span class="pill-dot"></span>
+              Live workspace
+            </div>
+            <button
+              type="button"
+              class="btn btn-primary"
+              id="generate-btn"
+              disabled
+            >
+              <span class="btn-icon" id="generate-icon">⚡️</span>
+              <span id="generate-label">Generate report</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Upload CSV</div>
+              <div class="card-subtitle">
+                Attach a weekly export from your BI or finance tools. We&apos;ll
+                detect dates, regions, revenue, costs, and notes.
+              </div>
+            </div>
+            <span class="badge">
+              <span class="badge-dot"></span>
+              CSV · paste · Sheets mock
+            </span>
+          </div>
+
+          <label
+            class="upload-zone"
+            id="upload-zone"
+            for="file-input"
+            role="button"
+          >
+            <input
+              id="file-input"
+              type="file"
+              accept=".csv,text/csv"
+              style="display: none"
+            />
+            <div class="upload-main">
+              <div class="upload-icon">📄</div>
+              <div class="upload-title">Drop your CSV here</div>
+              <div class="upload-hint">
+                Or click to browse – ideal for weekly snapshots with columns
+                like date/week, region, revenue, costs, and notes.
+              </div>
+            </div>
+            <div class="upload-actions">
+              <button type="button" class="btn">
+                <span class="btn-icon">🖱</span>
+                <span>Select CSV</span>
+              </button>
+              <button type="button" class="btn" id="load-sample-btn">
+                <span class="btn-icon">✨</span>
+                <span>Use sample business CSV</span>
+              </button>
+            </div>
+          </label>
+
+          <div class="meta-row">
+            <span id="file-meta">No file selected</span>
+            <span id="data-meta"></span>
+          </div>
+          <div class="error" id="error-msg" aria-live="polite"></div>
+
+          <div class="card paste-card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Or paste a table</div>
+                <div class="card-subtitle">
+                  Paste CSV, TSV, or copied spreadsheet rows. We&apos;ll parse
+                  the first row as headers.
+                </div>
+              </div>
+            </div>
+            <textarea
+              id="paste-input"
+              class="paste-textarea"
+              placeholder="Example&#10;date,region,revenue,costs,notes&#10;2026-03-10,North America,131200,74500,Renewals accelerated"
+            ></textarea>
+            <div class="upload-actions" style="margin-top: 8px">
+              <button type="button" class="btn" id="parse-paste-btn">
+                <span class="btn-icon">📋</span>
+                <span>Parse pasted data</span>
+              </button>
+              <button type="button" class="btn" id="gsheets-mock-btn">
+                <span class="btn-icon">📊</span>
+                <span>Mock Google Sheets import</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Preview</div>
+              <div class="card-subtitle">
+                First 30 rows – scroll horizontally for wide tables.
+              </div>
+            </div>
+            <span class="badge-soft" id="preview-badge">Awaiting data…</span>
+          </div>
+
+          <div class="table-wrapper" id="preview-wrapper">
+            <div class="table-header">
+              <span id="preview-summary">No data loaded.</span>
+              <span id="preview-tags"></span>
+            </div>
+            <div class="table-scroll">
+              <table id="preview-table" aria-label="Data preview"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-column">
+        <div class="card">
+          <div class="kpi-row" id="kpi-row">
+            <div class="kpi-card">
+              <div class="kpi-label">Total revenue</div>
+              <div class="kpi-value" id="kpi-revenue">–</div>
+              <div class="kpi-sub" id="kpi-revenue-sub">Awaiting data</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total costs</div>
+              <div class="kpi-value" id="kpi-costs">–</div>
+              <div class="kpi-sub" id="kpi-costs-sub">Awaiting data</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Profit & margin</div>
+              <div class="kpi-value" id="kpi-profit">–</div>
+              <div class="kpi-sub" id="kpi-margin-sub">Awaiting data</div>
+            </div>
+          </div>
+
+          <div class="kpi-row" style="margin-bottom: 10px">
+            <div class="kpi-card">
+              <div class="kpi-label">Best region</div>
+              <div class="kpi-value" id="kpi-best-region">–</div>
+              <div class="kpi-sub" id="kpi-best-region-sub">Awaiting data</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Worst region</div>
+              <div class="kpi-value" id="kpi-worst-region">–</div>
+              <div class="kpi-sub" id="kpi-worst-region-sub">Awaiting data</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Week-over-week</div>
+              <div class="kpi-value" id="kpi-wow-main">–</div>
+              <div class="kpi-sub" id="kpi-wow-sub">Awaiting data</div>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">Revenue trend by date</span>
+              <span id="chart-note">Awaiting data</span>
+            </div>
+            <canvas
+              id="revenue-chart"
+              class="chart-canvas"
+              aria-label="Revenue trend"
+            ></canvas>
+          </div>
+
+          <div class="report-meta">
+            <span class="badge-soft">
+              <strong style="font-weight: 500">Weekly narrative.</strong>
+              Generated via OpenAI Responses API from your cleaned dataset.
+            </span>
+            <span id="report-meta"></span>
+          </div>
+
+          <div class="sections-grid">
+            <div class="section-card">
+              <div class="section-title">
+                <span class="icon">📌</span>
+                Executive summary
+              </div>
+              <div
+                class="section-body"
+                id="summary-section"
+                aria-live="polite"
+              >
+                Load a CSV and generate a report to see an executive-ready
+                summary in plain language.
+              </div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-title">
+                <span class="icon">💡</span>
+                Key insights
+              </div>
+              <div
+                class="section-body"
+                id="insights-section"
+                aria-live="polite"
+              >
+                3–5 bullets highlighting what changed, what stands out by
+                region, and what needs attention.
+              </div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-title">
+                <span class="icon">✅</span>
+                Recommended actions
+              </div>
+              <div class="section-body" id="actions-section" aria-live="polite">
+                Exactly 3 action points you can assign to owners this week.
+              </div>
+            </div>
+
+            <div class="section-card">
+              <div class="section-title">
+                <span class="icon">🧾</span>
+                Concise business report
+              </div>
+              <div
+                class="section-body"
+                id="report-section"
+                aria-live="polite"
+              >
+                A short, paste-ready weekly report suitable for email or Notion.
+              </div>
+            </div>
+          </div>
+
+          <div class="footnote">
+            Tip: Use “Copy for Notion” to paste a formatted report into a Notion
+            page.
+          </div>
+
+          <div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap">
+            <button type="button" class="btn" id="copy-notion-btn" disabled>
+              <span class="btn-icon">📋</span>
+              <span id="copy-notion-label">Copy for Notion</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Previous reports</div>
+              <div class="card-subtitle">
+                Stored in your browser only. Select a report to compare with the
+                current view.
+              </div>
+            </div>
+          </div>
+          <div id="history-list" class="table-wrapper" style="max-height: 180px">
+            <div class="table-header">
+              <span id="history-summary">No reports saved yet.</span>
+            </div>
+            <div class="table-scroll">
+              <table aria-label="Previous reports">
+                <thead>
+                  <tr>
+                    <th>When</th>
+                    <th>Source</th>
+                    <th>Revenue</th>
+                  </tr>
+                </thead>
+                <tbody id="history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="footnote" id="compare-footnote">
+            Select a previous report to see high-level KPI deltas vs. the
+            current dataset.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const fileInput = document.getElementById("file-input");
+      const uploadZone = document.getElementById("upload-zone");
+      const loadSampleBtn = document.getElementById("load-sample-btn");
+      const fileMeta = document.getElementById("file-meta");
+      const dataMeta = document.getElementById("data-meta");
+      const errorMsg = document.getElementById("error-msg");
+      const previewTable = document.getElementById("preview-table");
+      const previewSummary = document.getElementById("preview-summary");
+      const previewTags = document.getElementById("preview-tags");
+      const previewBadge = document.getElementById("preview-badge");
+      const pasteInput = document.getElementById("paste-input");
+      const parsePasteBtn = document.getElementById("parse-paste-btn");
+      const gsheetsMockBtn = document.getElementById("gsheets-mock-btn");
+      const generateBtn = document.getElementById("generate-btn");
+      const generateIcon = document.getElementById("generate-icon");
+      const generateLabel = document.getElementById("generate-label");
+      const reportMeta = document.getElementById("report-meta");
+      const summarySection = document.getElementById("summary-section");
+      const insightsSection = document.getElementById("insights-section");
+      const actionsSection = document.getElementById("actions-section");
+      const reportSection = document.getElementById("report-section");
+      const copyNotionBtn = document.getElementById("copy-notion-btn");
+      const copyNotionLabel = document.getElementById("copy-notion-label");
+      const kpiRevenue = document.getElementById("kpi-revenue");
+      const kpiRevenueSub = document.getElementById("kpi-revenue-sub");
+      const kpiCosts = document.getElementById("kpi-costs");
+      const kpiCostsSub = document.getElementById("kpi-costs-sub");
+      const kpiProfit = document.getElementById("kpi-profit");
+      const kpiMarginSub = document.getElementById("kpi-margin-sub");
+      const kpiBestRegion = document.getElementById("kpi-best-region");
+      const kpiBestRegionSub = document.getElementById("kpi-best-region-sub");
+      const kpiWorstRegion = document.getElementById("kpi-worst-region");
+      const kpiWorstRegionSub = document.getElementById("kpi-worst-region-sub");
+      const kpiWowMain = document.getElementById("kpi-wow-main");
+      const kpiWowSub = document.getElementById("kpi-wow-sub");
+      const chartNote = document.getElementById("chart-note");
+      const revenueChartCanvas = document.getElementById("revenue-chart");
+      const historySummary = document.getElementById("history-summary");
+      const historyTbody = document.getElementById("history-tbody");
+      const compareFootnote = document.getElementById("compare-footnote");
+
+      let currentDataset = null;
+      let lastGeneratedReport = null;
+      let reportHistory = [];
+      let lastTotalsForHistory = null;
+
+      function resetState() {
+        errorMsg.textContent = "";
+        previewTable.innerHTML = "";
+        previewSummary.textContent = "No data loaded.";
+        previewTags.innerHTML = "";
+        previewBadge.textContent = "Awaiting data…";
+        dataMeta.textContent = "";
+        reportMeta.textContent = "";
+        generateBtn.disabled = true;
+        copyNotionBtn.disabled = true;
+        copyNotionLabel.textContent = "Copy for Notion";
+        currentDataset = null;
+        lastGeneratedReport = null;
+        kpiRevenue.textContent = "–";
+        kpiRevenueSub.textContent = "Awaiting data";
+        kpiCosts.textContent = "–";
+        kpiCostsSub.textContent = "Awaiting data";
+        kpiProfit.textContent = "–";
+        kpiMarginSub.textContent = "Awaiting data";
+        kpiBestRegion.textContent = "–";
+        kpiBestRegionSub.textContent = "Awaiting data";
+        kpiWorstRegion.textContent = "–";
+        kpiWorstRegionSub.textContent = "Awaiting data";
+        kpiWowMain.textContent = "–";
+        kpiWowSub.textContent = "Awaiting data";
+        chartNote.textContent = "Awaiting data";
+        const ctx = revenueChartCanvas.getContext("2d");
+        ctx.clearRect(0, 0, revenueChartCanvas.width, revenueChartCanvas.height);
+        compareFootnote.textContent =
+          "Select a previous report to see high-level KPI deltas vs. the current dataset.";
+      }
+
+      function isNumeric(value) {
+        if (value === null || value === undefined) return false;
+        const trimmed = String(value).trim();
+        if (trimmed === "" || trimmed.toLowerCase() === "nan") return false;
+        return !isNaN(Number(trimmed));
+      }
+
+      function buildStatsFromRows(headers, rows) {
+        const stats = {};
+        headers.forEach((h) => {
+          const key = h || "untitled";
+          stats[key] = {
+            header: key,
+            numeric: 0,
+            nonEmpty: 0,
+            total: 0,
+            min: null,
+            max: null,
+          };
+        });
+        rows.forEach((row) => {
+          headers.forEach((h, idx) => {
+            const key = h || "untitled";
+            const raw = row[h || `col_${idx + 1}`];
+            const value = raw === undefined ? "" : raw;
+            const col = stats[key];
+            col.total += 1;
+            if (value !== "" && value !== null && value !== undefined) {
+              col.nonEmpty += 1;
+            }
+            if (isNumeric(value)) {
+              col.numeric += 1;
+              const n = Number(value);
+              if (col.min === null || n < col.min) col.min = n;
+              if (col.max === null || n > col.max) col.max = n;
+            }
+          });
+        });
+        return stats;
+      }
+
+      function parsePastedTable(text) {
+        const raw = String(text || "")
+          .replace(/\r\n/g, "\n")
+          .replace(/\r/g, "\n");
+        const lines = raw
+          .split("\n")
+          .map((l) => l.trimEnd())
+          .filter((l) => l.trim().length > 0);
+        if (!lines.length) {
+          throw new Error("Nothing to parse. Paste CSV/TSV or table rows first.");
+        }
+
+        const headerLine = lines[0];
+        let delimiter = ",";
+        if (headerLine.includes("\t")) {
+          delimiter = "\t";
+        } else if (headerLine.includes(";")) {
+          delimiter = ";";
+        } else if (!headerLine.includes(",") && headerLine.includes("|")) {
+          delimiter = "|";
+        }
+
+        const splitLine = (line) => {
+          if (delimiter === "whitespace") {
+            return line.split(/\s+/);
+          }
+          return line.split(delimiter);
+        };
+
+        const headerCells = splitLine(headerLine).map((c, idx) =>
+          c && c.trim() ? c.trim() : `col_${idx + 1}`
+        );
+
+        const dataLines = lines.slice(1);
+        const rows = dataLines.map((line) => {
+          const cells = splitLine(line);
+          const obj = {};
+          headerCells.forEach((h, idx) => {
+            obj[h] = (cells[idx] ?? "").trim();
+          });
+          return obj;
+        });
+
+        const stats = buildStatsFromRows(headerCells, rows);
+        return { headers: headerCells, rows, stats };
+      }
+
+      function renderPreview(headers, rows, stats) {
+        previewTable.innerHTML = "";
+        previewTags.innerHTML = "";
+
+        const maxRows = 30;
+        const head = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+        headers.forEach((h, idx) => {
+          const th = document.createElement("th");
+          const colName = h || `col_${idx + 1}`;
+          th.textContent = colName;
+          headerRow.appendChild(th);
+        });
+        head.appendChild(headerRow);
+
+        const body = document.createElement("tbody");
+        rows.slice(0, maxRows).forEach((row) => {
+          const tr = document.createElement("tr");
+          headers.forEach((h, idx) => {
+            const td = document.createElement("td");
+            const value = row[h || `col_${idx + 1}`];
+            if (value === "" || value === null || value === undefined) {
+              td.textContent = "NULL";
+              td.classList.add("cell-null");
+            } else {
+              td.textContent = value;
+            }
+            tr.appendChild(td);
+          });
+          body.appendChild(tr);
+        });
+
+        previewTable.appendChild(head);
+        previewTable.appendChild(body);
+
+        const rowCount = rows.length;
+        const colCount = headers.length;
+
+        previewSummary.textContent = `${rowCount.toLocaleString()} rows × ${colCount.toLocaleString()} columns`;
+
+        const numericCols = Object.values(stats).filter((c) => {
+          return c.numeric > 0;
+        });
+        const mostlyNumericCols = numericCols.filter(
+          (c) => c.numeric / Math.max(1, c.total) >= 0.7
+        );
+        const sparseCols = Object.values(stats).filter((c) => {
+          const density = c.nonEmpty / Math.max(1, c.total);
+          return density > 0 && density <= 0.4;
+        });
+        const denseCols = Object.values(stats).filter((c) => {
+          const density = c.nonEmpty / Math.max(1, c.total);
+          return density > 0.9;
+        });
+
+        function addTag(label, strong) {
+          const span = document.createElement("span");
+          span.className = "tag" + (strong ? " tag-strong" : "");
+          span.textContent = label;
+          previewTags.appendChild(span);
+        }
+
+        addTag("Previewing first 30 rows", true);
+        if (mostlyNumericCols.length) {
+          addTag(`${mostlyNumericCols.length} numeric metric field(s)`, true);
+        }
+        if (sparseCols.length) {
+          addTag(`${sparseCols.length} sparse field(s)`, false);
+        }
+        if (denseCols.length) {
+          addTag(`${denseCols.length} mostly-complete field(s)`, false);
+        }
+
+        previewBadge.textContent = "Data loaded";
+      }
+
+      function renderReport(sections) {
+        summarySection.textContent = sections.executiveSummary || "";
+        insightsSection.innerHTML = "";
+        actionsSection.innerHTML = "";
+        reportSection.textContent = sections.businessReport || "";
+
+        function appendBullets(container, lines) {
+          if (!lines || !lines.length) {
+            container.textContent = "No content generated.";
+            return;
+          }
+          const ul = document.createElement("ul");
+          ul.className = "bullets";
+          lines.forEach((line) => {
+            const li = document.createElement("li");
+            li.innerHTML = line;
+            ul.appendChild(li);
+          });
+          container.appendChild(ul);
+        }
+
+        appendBullets(insightsSection, sections.keyInsights);
+        appendBullets(actionsSection, sections.recommendedActions);
+      }
+
+      function buildNotionMarkdown(report, dataset) {
+        const fileName = dataset?.fileName ? ` (${dataset.fileName})` : "";
+        const now = new Date();
+        const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+        const lines = [];
+        lines.push(`AI Weekly Business Report${fileName}`);
+        lines.push(`Generated: ${stamp}`);
+        lines.push("");
+        lines.push("## Executive Summary");
+        lines.push(report.executiveSummary || "");
+        lines.push("");
+        lines.push("## Key Insights");
+        (report.keyInsights || []).forEach((x) => lines.push(`- ${x}`));
+        lines.push("");
+        lines.push("## Recommended Actions");
+        (report.recommendedActions || []).forEach((x) => lines.push(`- ${x}`));
+        lines.push("");
+        lines.push("## Concise Report");
+        lines.push(report.businessReport || "");
+        return lines.join("\n");
+      }
+
+      function setLoading(isLoading) {
+        if (isLoading) {
+          generateBtn.disabled = true;
+          copyNotionBtn.disabled = true;
+          generateIcon.innerHTML = "";
+          const spinner = document.createElement("div");
+          spinner.className = "spinner";
+          generateIcon.appendChild(spinner);
+          generateLabel.textContent = "Analyzing…";
+        } else {
+          generateBtn.disabled = !currentDataset;
+          generateIcon.innerHTML = "⚡️";
+          generateLabel.textContent = "Generate report";
+        }
+      }
+
+      function handleParsedDataset({
+        headers,
+        rows,
+        stats,
+        fileName,
+        sizeLabel,
+        business,
+      }) {
+        currentDataset = { headers, rows, stats, fileName, sizeLabel, business };
+
+        renderPreview(headers, rows, stats);
+
+        if (business && business.summary && business.summary.totals) {
+          const totals = business.summary.totals;
+          const revenue = totals.revenue ?? 0;
+          const costs = totals.costs ?? 0;
+          const profit = totals.profit ?? revenue - costs;
+          const margin = totals.margin;
+
+          const fmtCurrency = (n) =>
+            typeof n === "number"
+              ? n.toLocaleString(undefined, {
+                  style: "currency",
+                  currency: "USD",
+                  maximumFractionDigits: 0,
+                })
+              : "–";
+
+          const fmtPct = (n) =>
+            typeof n === "number"
+              ? `${(n * 100).toFixed(1)}%`
+              : "–";
+
+          kpiRevenue.textContent = fmtCurrency(revenue);
+          kpiCosts.textContent = fmtCurrency(costs);
+          kpiProfit.textContent = fmtCurrency(profit);
+          kpiProfit.classList.toggle("kpi-positive", profit >= 0);
+          kpiProfit.classList.toggle("kpi-negative", profit < 0);
+          kpiMarginSub.textContent = `Margin: ${fmtPct(margin)}`;
+          lastTotalsForHistory = {
+            revenue,
+            costs,
+            profit,
+            margin,
+          };
+
+          // Week-over-week comparison based on cleaned rows by date
+          if (business && Array.isArray(business.cleanedRows)) {
+            const byDateTotals = new Map();
+            business.cleanedRows.forEach((r) => {
+              if (!r.date) return;
+              const cur = byDateTotals.get(r.date) || { revenue: 0, costs: 0 };
+              if (typeof r.revenue === "number") cur.revenue += r.revenue;
+              if (typeof r.costs === "number") cur.costs += r.costs;
+              byDateTotals.set(r.date, cur);
+            });
+
+            const dateKeys = Array.from(byDateTotals.keys()).sort();
+            if (dateKeys.length >= 2) {
+              const latest = dateKeys[dateKeys.length - 1];
+              const prev = dateKeys[dateKeys.length - 2];
+              const latestTotals = byDateTotals.get(latest);
+              const prevTotals = byDateTotals.get(prev);
+
+              const deltaPct = (current, previous) => {
+                if (!previous || previous === 0 || !Number.isFinite(previous)) {
+                  return null;
+                }
+                return (current - previous) / previous;
+              };
+
+              const revChange = deltaPct(
+                latestTotals.revenue,
+                prevTotals.revenue
+              );
+              const costChange = deltaPct(latestTotals.costs, prevTotals.costs);
+
+              const fmtSignedPct = (n) => {
+                if (n === null || !Number.isFinite(n)) return "n/a";
+                const val = (n * 100).toFixed(1);
+                return `${n >= 0 ? "+" : ""}${val}%`;
+              };
+
+              kpiRevenueSub.textContent = `WoW: ${fmtSignedPct(
+                revChange
+              )} vs ${prev}`;
+              kpiCostsSub.textContent = `WoW: ${fmtSignedPct(
+                costChange
+              )} vs ${prev}`;
+
+              const wowSummary = [];
+              if (revChange !== null && Number.isFinite(revChange)) {
+                wowSummary.push(
+                  `Rev ${revChange >= 0 ? "↑" : "↓"} ${fmtSignedPct(revChange)}`
+                );
+              }
+              if (costChange !== null && Number.isFinite(costChange)) {
+                wowSummary.push(
+                  `Cost ${costChange >= 0 ? "↑" : "↓"} ${fmtSignedPct(
+                    costChange
+                  )}`
+                );
+              }
+              kpiWowMain.textContent = wowSummary.join(" • ") || "–";
+              kpiWowSub.textContent = `Latest week: ${latest}`;
+            } else {
+              kpiRevenueSub.textContent = "All regions, this dataset";
+              kpiCostsSub.textContent = "Direct + operating costs";
+              kpiWowMain.textContent = "Insufficient history";
+              kpiWowSub.textContent = "Need ≥2 distinct dates";
+            }
+          } else {
+            kpiRevenueSub.textContent = "All regions, this dataset";
+            kpiCostsSub.textContent = "Direct + operating costs";
+          }
+        }
+
+        if (business && Array.isArray(business.cleanedRows)) {
+          const byDate = new Map();
+          const latestByRegion = new Map();
+          let latestDate = null;
+
+          business.cleanedRows.forEach((r) => {
+            const d = r.date || "Unspecified";
+            const cur = byDate.get(d) || 0;
+            if (typeof r.revenue === "number") {
+              byDate.set(d, cur + r.revenue);
+            }
+
+            if (r.date) {
+              if (!latestDate || r.date > latestDate) {
+                latestDate = r.date;
+              }
+            }
+          });
+
+          if (latestDate) {
+            business.cleanedRows.forEach((r) => {
+              if (r.date !== latestDate) return;
+              const region = r.region || "Unspecified";
+              const cur =
+                latestByRegion.get(region) || { revenue: 0, profit: 0, rows: 0 };
+              if (typeof r.revenue === "number") cur.revenue += r.revenue;
+              if (typeof r.profit === "number") cur.profit += r.profit;
+              cur.rows += 1;
+              latestByRegion.set(region, cur);
+            });
+
+            const regions = Array.from(latestByRegion.entries());
+            if (regions.length) {
+              regions.sort(
+                (a, b) =>
+                  (b[1].profit || b[1].revenue) -
+                  (a[1].profit || a[1].revenue)
+              );
+
+              const best = regions[0];
+              const worst = regions[regions.length - 1];
+
+              const fmtCurrencyShort = (n) =>
+                typeof n === "number"
+                  ? n.toLocaleString(undefined, {
+                      style: "currency",
+                      currency: "USD",
+                      maximumFractionDigits: 0,
+                    })
+                  : "n/a";
+
+              if (best) {
+                const bestName = best[0];
+                const bestMetrics = best[1];
+                kpiBestRegion.textContent = bestName;
+                kpiBestRegionSub.textContent = `Rev ${fmtCurrencyShort(
+                  bestMetrics.revenue
+                )}`;
+              }
+
+              if (worst) {
+                const worstName = worst[0];
+                const worstMetrics = worst[1];
+                kpiWorstRegion.textContent = worstName;
+                kpiWorstRegionSub.textContent = `Rev ${fmtCurrencyShort(
+                  worstMetrics.revenue
+                )}`;
+              }
+            }
+          }
+
+          const labels = Array.from(byDate.keys()).sort();
+          const data = labels.map((d) => byDate.get(d));
+
+          if (labels.length && data.some((v) => v > 0)) {
+            drawRevenueChart(labels, data);
+            chartNote.textContent = `${labels.length} date${
+              labels.length === 1 ? "" : "s"
+            } with revenue`;
+          } else {
+            chartNote.textContent = "No revenue values detected for charting";
+            const ctx = revenueChartCanvas.getContext("2d");
+            ctx.clearRect(
+              0,
+              0,
+              revenueChartCanvas.width,
+              revenueChartCanvas.height
+            );
+          }
+        }
+
+        const sizeInfo = [];
+        sizeInfo.push(
+          `${rows.length.toLocaleString()} row${
+            rows.length === 1 ? "" : "s"
+          }`
+        );
+        sizeInfo.push(
+          `${headers.length.toLocaleString()} column${
+            headers.length === 1 ? "" : "s"
+          }`
+        );
+        if (sizeLabel) sizeInfo.push(sizeLabel);
+        dataMeta.textContent = sizeInfo.join(" • ");
+
+        previewBadge.textContent = "Data loaded";
+        generateBtn.disabled = false;
+        reportMeta.textContent =
+          "Ready. Click “Generate report” to create a narrative summary.";
+      }
+
+      function drawRevenueChart(labels, values) {
+        const canvas = revenueChartCanvas;
+        const ctx = canvas.getContext("2d");
+
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        ctx.clearRect(0, 0, rect.width, rect.height);
+
+        const padding = { top: 10, right: 12, bottom: 18, left: 34 };
+        const width = rect.width - padding.left - padding.right;
+        const height = rect.height - padding.top - padding.bottom;
+
+        const max = Math.max(...values);
+        const min = 0;
+        const range = max - min || 1;
+
+        const points = values.map((v, i) => {
+          const x =
+            padding.left +
+            (labels.length === 1
+              ? width / 2
+              : (i / (labels.length - 1)) * width);
+          const y =
+            padding.top + height - ((v - min) / range) * height;
+          return { x, y };
+        });
+
+        ctx.strokeStyle = "rgba(51, 65, 85, 0.8)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, padding.top + height);
+        ctx.lineTo(padding.left, padding.top);
+        ctx.lineTo(padding.left + width, padding.top);
+        ctx.stroke();
+
+        const tickCount = 3;
+        ctx.fillStyle = "rgba(148, 163, 184, 0.9)";
+        ctx.font = "10px system-ui, -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "right";
+
+        for (let i = 0; i <= tickCount; i++) {
+          const t = i / tickCount;
+          const y = padding.top + height - t * height;
+          const value = min + t * range;
+          ctx.globalAlpha = 0.25;
+          ctx.beginPath();
+          ctx.moveTo(padding.left, y);
+          ctx.lineTo(padding.left + width, y);
+          ctx.strokeStyle = "rgba(30, 64, 175, 0.8)";
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.fillText(
+            value.toLocaleString(undefined, {
+              maximumFractionDigits: 0,
+            }),
+            padding.left - 4,
+            y + 3
+          );
+        }
+
+        ctx.beginPath();
+        points.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        const gradient = ctx.createLinearGradient(
+          padding.left,
+          padding.top,
+          padding.left + width,
+          padding.top + height
+        );
+        gradient.addColorStop(0, "rgba(56, 189, 248, 0.9)");
+        gradient.addColorStop(1, "rgba(129, 140, 248, 0.9)");
+        ctx.strokeStyle = gradient;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(248, 250, 252, 0.9)";
+        points.forEach((p) => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      function loadHistory() {
+        try {
+          const raw = window.localStorage.getItem("aiWeeklyReportHistory");
+          if (!raw) {
+            reportHistory = [];
+            renderHistoryList();
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          reportHistory = Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          console.error("Failed to load history from localStorage", e);
+          reportHistory = [];
+        }
+        renderHistoryList();
+      }
+
+      function saveHistory() {
+        try {
+          window.localStorage.setItem(
+            "aiWeeklyReportHistory",
+            JSON.stringify(reportHistory)
+          );
+        } catch (e) {
+          console.error("Failed to save history to localStorage", e);
+        }
+      }
+
+      function addToHistory(sections) {
+        if (!sections || !currentDataset) return;
+        const now = new Date();
+        const id = now.toISOString();
+        const entry = {
+          id,
+          createdAt: id,
+          fileName: currentDataset.fileName,
+          sizeLabel: currentDataset.sizeLabel,
+          executiveSummary: sections.executiveSummary || "",
+          keyInsights: sections.keyInsights || [],
+          recommendedActions: sections.recommendedActions || [],
+          businessReport: sections.businessReport || "",
+          totals: lastTotalsForHistory,
+        };
+        reportHistory.unshift(entry);
+        // Keep only the most recent 20 for now
+        reportHistory = reportHistory.slice(0, 20);
+        saveHistory();
+        renderHistoryList();
+      }
+
+      function renderHistoryList() {
+        historyTbody.innerHTML = "";
+        if (!reportHistory.length) {
+          historySummary.textContent = "No reports saved yet.";
+          return;
+        }
+        historySummary.textContent = `${reportHistory.length.toString()} saved report${
+          reportHistory.length === 1 ? "" : "s"
+        }`;
+
+        const fmtDateTime = (iso) => {
+          const d = new Date(iso);
+          if (Number.isNaN(d.getTime())) return iso;
+          return `${d.toLocaleDateString()} ${d.toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}`;
+        };
+
+        const fmtCurrencyShort = (n) =>
+          typeof n === "number"
+            ? n.toLocaleString(undefined, {
+                style: "currency",
+                currency: "USD",
+                maximumFractionDigits: 0,
+              })
+            : "–";
+
+        reportHistory.forEach((entry) => {
+          const tr = document.createElement("tr");
+          tr.style.cursor = "pointer";
+          tr.addEventListener("click", () => {
+            compareWith(entry);
+          });
+
+          const tdWhen = document.createElement("td");
+          tdWhen.textContent = fmtDateTime(entry.createdAt);
+          const tdSource = document.createElement("td");
+          tdSource.textContent = entry.fileName || "Unknown source";
+          const tdRev = document.createElement("td");
+          tdRev.textContent = fmtCurrencyShort(entry.totals?.revenue);
+
+          tr.appendChild(tdWhen);
+          tr.appendChild(tdSource);
+          tr.appendChild(tdRev);
+          historyTbody.appendChild(tr);
+        });
+      }
+
+      function compareWith(previous) {
+        if (!previous || !currentDataset || !lastTotalsForHistory) {
+          compareFootnote.textContent =
+            "Comparison unavailable. Generate a report for the current dataset first.";
+          return;
+        }
+
+        const prevTotals = previous.totals;
+        const curTotals = lastTotalsForHistory;
+        if (!prevTotals || !curTotals) {
+          compareFootnote.textContent =
+            "Comparison unavailable for this entry (missing KPI totals).";
+          return;
+        }
+
+        const deltaPct = (current, prior) => {
+          if (!prior || prior === 0 || !Number.isFinite(prior)) return null;
+          return (current - prior) / prior;
+        };
+
+        const fmtSignedPct = (n) => {
+          if (n === null || !Number.isFinite(n)) return "n/a";
+          const val = (n * 100).toFixed(1);
+          return `${n >= 0 ? "+" : ""}${val}%`;
+        };
+
+        const revChange = deltaPct(curTotals.revenue, prevTotals.revenue);
+        const profitChange = deltaPct(curTotals.profit, prevTotals.profit);
+
+        compareFootnote.textContent = `Comparing current vs. ${
+          previous.fileName || "previous"
+        }: revenue ${fmtSignedPct(
+          revChange
+        )}, profit ${fmtSignedPct(profitChange)}.`;
+      }
+
+      async function sendToBackend(file) {
+        const formData = new FormData();
+        formData.append("file", file);
+        const response = await fetch("/api/parse-csv", {
+          method: "POST",
+          body: formData,
+        });
+        if (!response.ok) {
+          const payload = await response.json().catch(() => ({}));
+          throw new Error(payload.error || "Backend failed to parse CSV.");
+        }
+        return response.json();
+      }
+
+      fileInput.addEventListener("change", async (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        resetState();
+        errorMsg.textContent = "";
+        fileMeta.textContent = `Selected: ${file.name}`;
+        previewBadge.textContent = "Uploading to backend…";
+
+        const sizeKb = file.size / 1024;
+        const sizeLabel =
+          sizeKb < 1024
+            ? `${sizeKb.toFixed(1)} KB`
+            : `${(sizeKb / 1024).toFixed(2)} MB`;
+
+        try {
+          const payload = await sendToBackend(file);
+          handleParsedDataset({
+            headers: payload.headers,
+            rows: payload.rows,
+            stats: payload.stats,
+            fileName: payload.meta?.fileName || file.name,
+            sizeLabel,
+            business: payload.business,
+          });
+        } catch (err) {
+          console.error(err);
+          errorMsg.textContent =
+            err instanceof Error ? err.message : "Failed to parse CSV.";
+          previewBadge.textContent = "Error loading data";
+        }
+      });
+
+      uploadZone.addEventListener("click", () => {
+        fileInput.click();
+      });
+
+      ["dragenter", "dragover"].forEach((eventName) => {
+        uploadZone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          uploadZone.classList.add("drag-over");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((eventName) => {
+        uploadZone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          uploadZone.classList.remove("drag-over");
+        });
+      });
+
+      uploadZone.addEventListener("drop", (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        fileInput.files = e.dataTransfer.files;
+        const changeEvent = new Event("change");
+        fileInput.dispatchEvent(changeEvent);
+      });
+
+      loadSampleBtn.addEventListener("click", () => {
+        const sampleCsv = [
+          "date,region,revenue,costs,notes",
+          "2026-03-03,North America,124500,70200,Strong upsell campaign impact",
+          "2026-03-03,EMEA,86500,51500,Partner pipeline slowed mid-week",
+          "2026-03-03,APAC,64200,39800,Improved conversion on mobile landing",
+          "2026-03-10,North America,131200,74500,Renewals accelerated; higher support load",
+          "2026-03-10,EMEA,81200,50700,Discounting increased in DACH",
+          "2026-03-10,APAC,70100,41200,Shipping delay noted in AU",
+        ].join("\n");
+
+        resetState();
+        fileMeta.textContent = "Using built-in sample: weekly_business.csv";
+
+        try {
+          // For the sample we keep parsing on the client for now.
+          const lines = sampleCsv.split("\n").filter((l) => l.trim().length > 0);
+          const headerCells = lines[0].split(",").map((c) => c.trim());
+          const dataRows = lines.slice(1).map((line) => {
+            const cells = line.split(",").map((c) => c.trim());
+            const obj = {};
+            headerCells.forEach((h, idx) => {
+              obj[h || `col_${idx + 1}`] = cells[idx] ?? "";
+            });
+            return obj;
+          });
+
+          const headers = headerCells;
+          const rows = dataRows;
+          const stats = buildStatsFromRows(headers, rows);
+
+          handleParsedDataset({
+            headers,
+            rows,
+            stats,
+            fileName: "weekly_business.csv",
+            sizeLabel: "sample (~1 KB)",
+            business: null,
+          });
+        } catch (err) {
+          console.error(err);
+          errorMsg.textContent = "Failed to load sample data.";
+        }
+      });
+
+      parsePasteBtn.addEventListener("click", () => {
+        try {
+          const text = pasteInput.value;
+          const { headers, rows, stats } = parsePastedTable(text);
+          if (!headers.length || !rows.length) {
+            throw new Error("Parsed data is empty. Check that you included a header row and at least one data row.");
+          }
+          resetState();
+          fileMeta.textContent = "Using pasted table";
+          handleParsedDataset({
+            headers,
+            rows,
+            stats,
+            fileName: "pasted-table",
+            sizeLabel: "pasted input",
+            business: null,
+          });
+        } catch (err) {
+          console.error(err);
+          errorMsg.textContent =
+            err instanceof Error ? err.message : "Failed to parse pasted data.";
+        }
+      });
+
+      gsheetsMockBtn.addEventListener("click", () => {
+        const url = window.prompt(
+          "Enter a Google Sheets URL (mock). This demo does not call Google APIs yet; it will load sample data."
+        );
+        if (url) {
+          console.log("Mock Google Sheets URL:", url);
+        }
+
+        const sheetSample = [
+          "date\tregion\trevenue\tcosts\tnotes",
+          "2026-03-17\tNorth America\t138400\t76200\tStrong close to the quarter",
+          "2026-03-17\tEMEA\t79200\t48600\tMix shift toward enterprise deals",
+          "2026-03-17\tAPAC\t72800\t42100\tFX headwinds but stable volume",
+          "2026-03-24\tNorth America\t141900\t78100\tExpansion in mid-market",
+          "2026-03-24\tEMEA\t80650\t49800\tUptick in renewals",
+          "2026-03-24\tAPAC\t74550\t43250\tImproved retention in JP",
+        ].join("\n");
+
+        try {
+          const { headers, rows, stats } = parsePastedTable(sheetSample);
+          resetState();
+          fileMeta.textContent = "Imported from Google Sheets (mock)";
+          handleParsedDataset({
+            headers,
+            rows,
+            stats,
+            fileName: "google_sheets_mock.tsv",
+            sizeLabel: "mock import",
+            business: null,
+          });
+        } catch (err) {
+          console.error(err);
+          errorMsg.textContent =
+            "Failed to load Google Sheets mock data. See console for details.";
+        }
+      });
+
+      generateBtn.addEventListener("click", async () => {
+        if (!currentDataset) return;
+        setLoading(true);
+        reportMeta.textContent = "Calling OpenAI Responses API…";
+        errorMsg.textContent = "";
+
+        try {
+          const response = await fetch("/api/generate-report", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              headers: currentDataset.headers,
+              rows: currentDataset.rows,
+              stats: currentDataset.stats,
+              meta: {
+                fileName: currentDataset.fileName,
+                sizeLabel: currentDataset.sizeLabel,
+              },
+              business: currentDataset.business,
+            }),
+          });
+
+          if (!response.ok) {
+            const payload = await response.json().catch(() => ({}));
+            throw new Error(
+              payload.error || "Backend failed to generate AI report."
+            );
+          }
+
+          const sections = await response.json();
+          renderReport(sections);
+          lastGeneratedReport = sections;
+          copyNotionBtn.disabled = false;
+          addToHistory(sections);
+          reportMeta.textContent =
+            "AI report generated. Use “Copy for Notion” to export.";
+        } catch (err) {
+          console.error(err);
+          errorMsg.textContent =
+            err instanceof Error
+              ? err.message
+              : "Failed to generate AI report.";
+          reportMeta.textContent = "AI report failed. See error message.";
+        } finally {
+          setLoading(false);
+        }
+      });
+
+      copyNotionBtn.addEventListener("click", async () => {
+        if (!lastGeneratedReport || !currentDataset) return;
+        try {
+          const md = buildNotionMarkdown(lastGeneratedReport, currentDataset);
+          await navigator.clipboard.writeText(md);
+          copyNotionLabel.textContent = "Copied";
+          setTimeout(() => {
+            copyNotionLabel.textContent = "Copy for Notion";
+          }, 1200);
+        } catch (err) {
+          console.error(err);
+          errorMsg.textContent =
+            "Copy failed. Your browser may block clipboard access on file:// URLs. Try running via http://localhost.";
+        }
+      });
+
+      resetState();
+      loadHistory();
+    </script>
+  </body>
+</html>

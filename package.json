@@ -1,0 +1,16 @@
+{
+  "name": "csv-insight-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Simple CSV → JSON backend for the CSV Insight MVP.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "NODE_ENV=development node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1",
+    "openai": "^4.79.2"
+  }
+}
