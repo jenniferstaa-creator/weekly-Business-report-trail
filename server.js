@@ -224,6 +224,23 @@ function mapBusinessColumns(headers, rows) {
 function buildWeeklyBusinessDataset(headers, rows) {
   const mapping = mapBusinessColumns(headers, rows);
 
+  const missing = [];
+  if (!mapping.dateHeader) missing.push("date/week");
+  if (!mapping.regionHeader) missing.push("region/market");
+  if (!mapping.revenueHeader) missing.push("revenue/sales");
+  if (!mapping.costsHeader) missing.push("costs/expenses");
+  if (missing.length) {
+    throw new Error(
+      [
+        "Unsupported CSV format.",
+        "This app expects weekly business data with columns for:",
+        "date (week start or date), region (e.g., NA/EMEA/APAC), revenue, costs (notes optional).",
+        `We couldn't map: ${missing.join(", ")}.`,
+        "Please export your weekly business metrics (not a balance sheet or account list) and try again.",
+      ].join(" ")
+    );
+  }
+
   const cleanedRows = rows.map((r) => {
     const dateRaw = mapping.dateHeader ? r[mapping.dateHeader] : "";
     const regionRaw = mapping.regionHeader ? r[mapping.regionHeader] : "";
@@ -255,6 +272,29 @@ function buildWeeklyBusinessDataset(headers, rows) {
   });
 
   const usable = cleanedRows.filter((r) => r.date || r.region || r.revenue !== null || r.costs !== null || r.notes);
+
+  const revenueLikeCount = cleanedRows.filter((r) => typeof r.revenue === "number").length;
+  const costsLikeCount = cleanedRows.filter((r) => typeof r.costs === "number").length;
+  const dateLikeCount = cleanedRows.filter((r) => r.date).length;
+
+  const rowCount = cleanedRows.length || 0;
+  if (rowCount < 2) {
+    throw new Error("Your CSV needs at least 2 data rows (including headers).");
+  }
+
+  // If we mapped columns but the values don't look numeric/date-like, treat it as incompatible.
+  const dateFillRate = rowCount ? dateLikeCount / rowCount : 0;
+  if (dateFillRate < 0.5) {
+    throw new Error(
+      "Unsupported CSV format: the date column doesn't look like valid week dates. Use YYYY-MM-DD (or another format your system exports consistently)."
+    );
+  }
+
+  if (revenueLikeCount < 1 && costsLikeCount < 1) {
+    throw new Error(
+      "Unsupported CSV format: revenue/costs values weren't recognized as numbers. Export revenue and costs as numeric fields (e.g., 12345 or 12,345)."
+    );
+  }
 
   const totals = usable.reduce(
     (acc, r) => {
@@ -308,6 +348,152 @@ function buildWeeklyBusinessDataset(headers, rows) {
   };
 }
 
+function fmtK(n) {
+  if (n == null || !Number.isFinite(n)) return "n/a";
+  if (n >= 1000) return `$${(n / 1000).toFixed(1)}K`;
+  return `$${n.toFixed(0)}`;
+}
+
+function computeStructuredInsights(business) {
+  const summary = business?.summary || null;
+  const cleanedRows = Array.isArray(business?.cleanedRows) ? business.cleanedRows : [];
+  const totals = summary?.totals || { revenue: 0, costs: 0, profit: 0, margin: null };
+  const dateRange = summary?.dateRange || null;
+  const regionRollup = summary?.regionRollupTop || [];
+
+  const result = {
+    totals: { ...totals },
+    dateRange,
+    confidence: "medium",
+    wow: null,
+    regions: [],
+    bestRegion: null,
+    worstRegion: null,
+    keyFacts: [],
+  };
+
+  if (regionRollup.length > 0) {
+    result.bestRegion = { region: regionRollup[0].region, revenue: regionRollup[0].revenue };
+    result.worstRegion = {
+      region: regionRollup[regionRollup.length - 1].region,
+      revenue: regionRollup[regionRollup.length - 1].revenue,
+    };
+    result.keyFacts.push(`Best region: ${result.bestRegion.region} (${fmtK(result.bestRegion.revenue)})`);
+    if (regionRollup.length > 1) {
+      result.keyFacts.push(`Worst region: ${result.worstRegion.region} (${fmtK(result.worstRegion.revenue)})`);
+    }
+  }
+
+  const byDateTotals = new Map();
+  for (const r of cleanedRows) {
+    if (!r.date) continue;
+    const cur = byDateTotals.get(r.date) || { revenue: 0, costs: 0 };
+    if (typeof r.revenue === "number") cur.revenue += r.revenue;
+    if (typeof r.costs === "number") cur.costs += r.costs;
+    byDateTotals.set(r.date, cur);
+  }
+
+  const dateKeys = Array.from(byDateTotals.keys()).sort();
+  const hasWoW = dateKeys.length >= 2;
+  if (hasWoW) {
+    const latest = dateKeys[dateKeys.length - 1];
+    const prior = dateKeys[dateKeys.length - 2];
+    const latestTotals = byDateTotals.get(latest);
+    const prevTotals = byDateTotals.get(prior);
+
+    const deltaPct = (curr, prevVal) => {
+      if (!prevVal || prevVal === 0 || !Number.isFinite(prevVal)) return null;
+      return (curr - prevVal) / prevVal;
+    };
+
+    const revenuePct = deltaPct(latestTotals.revenue, prevTotals.revenue);
+    const costPct = deltaPct(latestTotals.costs, prevTotals.costs);
+
+    result.wow = {
+      revenuePct,
+      costPct,
+      latestWeek: latest,
+      priorWeek: prior,
+      latestRevenue: latestTotals.revenue,
+      priorRevenue: prevTotals.revenue,
+      latestCosts: latestTotals.costs,
+      priorCosts: prevTotals.costs,
+    };
+
+    const revLabel = revenuePct != null ? `${revenuePct >= 0 ? "+" : ""}${(revenuePct * 100).toFixed(1)}%` : "n/a";
+    result.keyFacts.unshift(`Revenue ${revLabel} WoW (${fmtK(latestTotals.revenue)} vs ${fmtK(prevTotals.revenue)})`);
+    if (costPct != null) {
+      const costLabel = `${costPct >= 0 ? "+" : ""}${(costPct * 100).toFixed(1)}%`;
+      result.keyFacts.push(`Costs ${costLabel} WoW (${fmtK(latestTotals.costs)} vs ${fmtK(prevTotals.costs)})`);
+    }
+  }
+
+  const byRegionByDate = new Map();
+  for (const r of cleanedRows) {
+    if (!r.region && !r.date) continue;
+    const key = r.region || "Unspecified";
+    let regionMap = byRegionByDate.get(key);
+    if (!regionMap) {
+      regionMap = new Map();
+      byRegionByDate.set(key, regionMap);
+    }
+    const d = r.date || "unknown";
+    const cur = regionMap.get(d) || { revenue: 0, costs: 0 };
+    if (typeof r.revenue === "number") cur.revenue += r.revenue;
+    if (typeof r.costs === "number") cur.costs += r.costs;
+    regionMap.set(d, cur);
+  }
+
+  const totalRev = totals.revenue || 0;
+  const regionsToInclude = regionRollup.slice(0, 6);
+  for (const rr of regionsToInclude) {
+    const region = rr.region;
+    const regionMap = byRegionByDate.get(region);
+    let revenueWoWPct = null;
+    let costWoWPct = null;
+    if (regionMap && hasWoW && dateKeys.length >= 2) {
+      const latest = dateKeys[dateKeys.length - 1];
+      const prior = dateKeys[dateKeys.length - 2];
+      const latestData = regionMap.get(latest);
+      const priorData = regionMap.get(prior);
+      if (latestData && priorData && priorData.revenue) {
+        revenueWoWPct = (latestData.revenue - priorData.revenue) / priorData.revenue;
+      }
+      if (latestData && priorData && priorData.costs) {
+        costWoWPct = (latestData.costs - priorData.costs) / priorData.costs;
+      }
+    }
+
+    const pctOfTotal = totalRev > 0 ? (rr.revenue / totalRev) * 100 : null;
+    let fact = `${region}: ${fmtK(rr.revenue)}`;
+    if (revenueWoWPct != null) {
+      fact += ` (${revenueWoWPct >= 0 ? "+" : ""}${(revenueWoWPct * 100).toFixed(1)}% WoW)`;
+    }
+    if (pctOfTotal != null) {
+      fact += `, ${pctOfTotal.toFixed(0)}% of total`;
+    }
+    result.keyFacts.push(fact);
+    result.regions.push({
+      region: rr.region,
+      revenue: rr.revenue,
+      costs: rr.costs,
+      profit: rr.profit,
+      revenueWoWPct,
+      costWoWPct,
+    });
+  }
+
+  if (hasWoW && cleanedRows.length >= 6 && dateKeys.length >= 2) {
+    result.confidence = "high";
+  } else if (cleanedRows.length >= 2 && (totals.revenue > 0 || totals.costs > 0)) {
+    result.confidence = "medium";
+  } else {
+    result.confidence = "low";
+  }
+
+  return result;
+}
+
 app.post("/api/parse-csv", upload.single("file"), (req, res) => {
   try {
     if (!req.file) {
@@ -349,58 +535,41 @@ app.post("/api/generate-report", async (req, res) => {
       });
     }
 
-    const { headers, rows, stats, meta, business } = req.body || {};
-    if (!headers || !rows || !stats) {
+    const { headers, rows, business, meta } = req.body || {};
+    let businessData = business;
+    if (!businessData?.summary && headers && Array.isArray(rows) && rows.length > 0) {
+      try {
+        businessData = buildWeeklyBusinessDataset(headers, rows);
+      } catch (e) {
+        return res.status(400).json({
+          error: "Could not build business view from data. " + (e.message || "Parse failed."),
+        });
+      }
+    }
+    if (!businessData?.summary) {
       return res.status(400).json({
-        error: "Missing headers, rows, or stats in request body.",
+        error: "Missing business data in request body. Upload or parse CSV first.",
       });
     }
 
-    const businessSummary = business?.summary || null;
-    const businessMapping = business?.mapping?.mapped || null;
-    const cleanedSample = Array.isArray(business?.cleanedRows)
-      ? business.cleanedRows.slice(0, 40)
-      : [];
+    const insights = computeStructuredInsights(businessData);
 
     const prompt = [
-      "You are an analyst generating an AI Weekly Business Report from a CSV upload.",
-      "You receive raw tabular data plus a cleaned business view with mapped fields (date, region, revenue, costs, notes).",
-      "Return STRICT JSON only (no markdown, no backticks, no extra text) with this shape:",
+      "You write executive weekly updates. Turn this structured summary into natural language. Use the exact numbers provided. Output valid JSON only.",
       "",
+      "Input summary:",
+      JSON.stringify(insights, null, 2),
+      "",
+      "Output shape:",
       "{",
-      '  "executiveSummary": string,',
-      '  "keyInsights": string[],',
-      '  "recommendedActions": string[],',
-      '  "businessReport": string',
+      '  "keyTakeaway": "one sentence - headline decision or insight",',
+      '  "executiveSummary": "3-5 short sentences",',
+      '  "keyInsights": [{ "text": "quantified insight", "reason": "basis e.g. From WoW by region" }],',
+      '  "recommendedActions": ["[ROLE] Action by [when] — outcome", "[ROLE] ...", "[ROLE] ..."],',
+      '  "businessReport": "short memo: Headline, Key changes, Risks, Next steps"',
       "}",
       "",
-      "Requirements:",
-      "- executiveSummary: 4–7 sentences, business-focused, plain language.",
-      "- keyInsights: 3–5 bullets. Be specific: mention week/date range and regional differences when possible.",
-      "- recommendedActions: EXACTLY 3 bullets, written as SMART actions (specific, measurable, actionable, time-bound) and each explicitly assigned to an owner role.",
-      "- For each recommendedActions bullet, include: (1) the role in ALL CAPS in brackets at the start (e.g., '[OPS MANAGER]'), (2) a strong verb, (3) a clear metric/target or threshold, and (4) a time horizon (e.g., 'this week', 'by next Friday').",
-      "- Example format: \"[SALES LEAD] Reallocate 10–15% of paid budget from Region B to Region A this week to preserve a minimum 35% margin while keeping revenue flat.\"",
-      "- businessReport: a concise report (120–220 words) with headings embedded as plain text, suitable for pasting into Notion.",
-      "- If key fields are missing, adapt (describe what is missing and proceed with best-effort insights).",
-      "- Output must be valid JSON.",
-      "",
-      "Dataset metadata:",
-      JSON.stringify(meta || {}, null, 2),
-      "",
-      "Headers:",
-      JSON.stringify(headers, null, 2),
-      "",
-      "Column stats:",
-      JSON.stringify(stats, null, 2),
-      "",
-      "Business field mapping (may contain nulls):",
-      JSON.stringify(businessMapping, null, 2),
-      "",
-      "Business rollup summary (if available):",
-      JSON.stringify(businessSummary, null, 2),
-      "",
-      "Cleaned business rows sample (first 40 max):",
-      JSON.stringify(cleanedSample, null, 2),
+      "Rules: Use numbers from input. Be concise. No filler. keyInsights: 3-5 items. recommendedActions: EXACTLY 3. Tone: confident, factual, executive.",
     ].join("\n");
 
     const response = await openai.responses.create({
@@ -435,6 +604,7 @@ app.post("/api/generate-report", async (req, res) => {
       });
     }
 
+    parsed.confidence = insights.confidence;
     return res.json(parsed);
   } catch (err) {
     console.error("Error generating report:", err);
